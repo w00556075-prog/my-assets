@@ -46,8 +46,7 @@ h2{font-size:17px;margin:0 0 12px;font-weight:700}
 .legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:14px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
-@media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px}.rec .hr{grid-column:1/-1;border-top:1px solid var(--line);margin:4px 0}
 .kpi{background:var(--card);border-radius:16px;padding:14px 12px}
 .kpi .v{font-size:clamp(18px,5vw,24px);font-weight:700}
@@ -122,10 +121,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 </style>
 <main id="v-edit" class="wrap view" hidden>
   <div class="top"><b>每月更新</b></div>
-  <form class="card" id="salForm"><h2>本月收入</h2><p class="small" style="margin:0">定期定額只用在對帳，不算收入也不算支出；基金配息會反映在郵局餘額，不用另外填。</p>
+  <form class="card" id="salForm"><h2>本月收入</h2>
     <div class="grid2"><div><label for="fMonth">月份</label><input id="fMonth" type="month"></div>
-    <div><label for="fSal">實領薪資</label><input id="fSal" type="number" inputmode="numeric"></div>
-    <div><label for="fInv">定期定額（富邦扣款）</label><input id="fInv" type="number" inputmode="numeric"></div></div>
+    <div><label for="fSal">實領薪資</label><input id="fSal" type="number" inputmode="numeric"></div></div>
     <button class="btn">儲存收入</button></form>
   <form class="card" id="balForm"><h2>帳戶餘額與投資市值</h2><p class="small" style="margin:0">已帶入上次數字，只改有變動的。</p>
     <div class="grid2" id="balFields"></div>
@@ -160,7 +158,7 @@ const fmt=n=>Math.round(n).toLocaleString("en-US");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COL=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)"];
 const ymLabel=m=>+m.slice(5)+"月";
-const INV0=0,invOf=m=>m.invest??INV0,incOf=m=>m.salary,spOf=m=>m.cats.reduce((a,c)=>a+c[1],0);
+const incOf=m=>m.salary,spOf=m=>m.cats.reduce((a,c)=>a+c[1],0);
 
 function donut(svg,parts,onPick){
   const tot=parts.reduce((a,p)=>a+Math.max(p.v,0),0),R=84,r=60,gap=0.012;let a=0;
@@ -186,17 +184,18 @@ function renderHome(){
   const prev=D.snapshots[D.snapshots.length-2];
   const m=D.months.filter(x=>x.cats.length).pop();
   $("#kpis").innerHTML="";if(m&&m.cats.length){const inc=incOf(m),sp=spOf(m),sur=inc-sp;
-    $("#kpis").innerHTML=[[ymLabel(m.m)+"盈餘",(sur>=0?"+":"")+fmt(sur),sur>=0?"pos":"neg"],["儲蓄率",(sur/inc*100).toFixed(1)+"%",""],[ymLabel(m.m)+"支出",fmt(sp),""],["定期定額",fmt(invOf(m)),""]]
+    $("#kpis").innerHTML=[[ymLabel(m.m)+"盈餘",(sur>=0?"+":"")+fmt(sur),sur>=0?"pos":"neg"],["儲蓄率",(sur/inc*100).toFixed(1)+"%",""],[ymLabel(m.m)+"支出",fmt(sp),""]]
       .map(k=>`<div class="kpi"><div class="t">${k[0]}</div><div class="v num ${k[2]}">${k[1]}</div></div>`).join("");}
   if(prev){const pt=prev.items.reduce((a,x)=>a+x.v,0),d=tot-pt;$("#adSub").textContent=`較上次 ${d>=0?"+":""}${fmt(d)}`}
   const R=$("#recon");
-  if(!prev||!m){R.innerHTML=`<p class="small" style="margin:0">下次在「更新」頁存帳戶餘額後，這裡會比對「應該剩多少現金」和「實際剩多少」，差額就是沒被帳單記到的支出（現金、轉帳等），也會拆出投資的市場漲跌。</p>`}
-  else{const sum=(sn,t)=>sn.items.filter(x=>x.t===t).reduce((a,x)=>a+x.v,0);
-    const dc=cash-sum(prev,"現金"),di=inv-sum(prev,"投資"),exp=incOf(m)-spOf(m)-invOf(m),gap=exp-dc,mk=di-invOf(m),sg=v=>(v>=0?"+":"")+fmt(v);
-    R.innerHTML=`<div class="rec"><span>依 ${ymLabel(m.m)} 收支與定期定額，現金應增減</span><b class="num">${sg(exp)}</b><span>實際現金增減（${esc(prev.date)} → ${esc(s.date)}）</span><b class="num">${sg(dc)}</b>
-      <span>${gap>=0?"未記錄的支出（現金、轉帳等）":"多出的現金（如基金配息）"}</span><b class="num ${gap>0?"neg":"pos"}">${fmt(Math.abs(gap))}</b><div class="hr"></div>
-      <span>投資市值增減</span><b class="num">${sg(di)}</b><span>其中市場漲跌（扣掉投入 ${fmt(invOf(m))}）</span><b class="num ${mk>=0?"pos":"neg"}">${sg(mk)}</b></div>
-      <p class="small" style="margin:10px 0 0">兩次快照相隔約一個月時才準確。</p>`}
+  if(!prev||!m){R.innerHTML=`<p class="small" style="margin:0">下次在「更新」頁存帳戶餘額後，這裡會比對「本月盈餘」和「總資產實際增減」，差額來自投資漲跌、基金配息，或帳單沒記到的支出（現金、轉帳等）。</p>`}
+  else{const sum=sn=>sn.items.reduce((a,x)=>a+x.v,0),inv0=prev.items.filter(x=>x.t==="投資").reduce((a,x)=>a+x.v,0);
+    const sur=incOf(m)-spOf(m),dt=tot-sum(prev),gap=dt-sur,sg=v=>(v>=0?"+":"")+fmt(v);
+    R.innerHTML=`<div class="rec"><span>${ymLabel(m.m)}盈餘（薪資 − 帳單支出）</span><b class="num">${sg(sur)}</b>
+      <span>總資產實際增減（${esc(prev.date)} → ${esc(s.date)}）</span><b class="num">${sg(dt)}</b><div class="hr"></div>
+      <span>差額</span><b class="num ${gap>=0?"pos":"neg"}">${sg(gap)}</b>
+      <span class="small">其中投資市值增減</span><span class="small num">${sg(inv-inv0)}</span></div>
+      <p class="small" style="margin:10px 0 0">差額為正，多半是投資上漲或配息；為負，代表有帳單沒記到的支出或投資下跌。兩次快照相隔約一個月時才準確。</p>`}
   const mx=Math.max(...s.items.map(x=>x.v));
   $("#accts").innerHTML=s.items.slice().sort((a,b)=>b.v-a.v).map(x=>`<div class="acct"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.max(x.v/mx*100,1)}%;background:${x.t==="現金"?COL[0]:COL[1]}"></i></span><span class="num">${fmt(x.v)}</span></div>`).join("");
 }
@@ -228,13 +227,12 @@ function renderEdit(){
   const n=new Date(),ym=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`;
   if(!$("#fMonth").value)$("#fMonth").value=ym;
   const m=D.months.find(x=>x.m===$("#fMonth").value),last=D.months[D.months.length-1];
-  $("#fSal").value=m?m.salary:"";$("#fInv").value=m?invOf(m):last?invOf(last):INV0;
+  $("#fSal").value=m?m.salary:"";
 }
 const msg=t=>{$("#msg").textContent=t;setTimeout(()=>$("#msg").textContent="",4000)};
 $("#fMonth").onchange=renderEdit;
 $("#salForm").onsubmit=e=>{e.preventDefault();const mm=$("#fMonth").value,v=+$("#fSal").value;if(!mm||!v)return;
-  let m=D.months.find(x=>x.m===mm);if(!m){m={m:mm,salary:v,cats:[],advice:[]};D.months.push(m);D.months.sort((a,b)=>a.m<b.m?-1:1)}else m.salary=v;
-  m.invest=+$("#fInv").value||0;save();msg("已儲存 "+mm+" 收入");render()};
+  let m=D.months.find(x=>x.m===mm);if(!m){m={m:mm,salary:v,cats:[],advice:[]};D.months.push(m);D.months.sort((a,b)=>a.m<b.m?-1:1)}else m.salary=v;save();msg("已儲存 "+mm+" 收入");render()};
 $("#balForm").onsubmit=e=>{e.preventDefault();const s=D.snapshots[D.snapshots.length-1],n=new Date();if(!s)return;
   const date=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;
   const items=s.items.map((x,i)=>({...x,v:+$("#b"+i).value||0}));const ex=D.snapshots.find(x=>x.date===date);
@@ -245,7 +243,7 @@ $("#fImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{cons
   if(Array.isArray(j.months)&&Array.isArray(j.snapshots)){D={snapshots:j.snapshots,months:j.months};sortM();sortS();save();msg("已從備份還原");render();e.target.value="";return}
   if(!j.m||!Array.isArray(j.cats))throw 0;
   const old=D.months.find(x=>x.m===j.m);const rec={m:j.m,salary:j.salary||(old&&old.salary)||0,cats:j.cats,other:j.other||"",advice:j.advice||[]};
-  if(j.invest!=null)rec.invest=j.invest;
+  
   if(old)Object.assign(old,rec);else{D.months.push(rec);sortM()}addSnap(j.snapshot);save();msg("已匯入 "+j.m+" 帳單分析");render()}catch(err){msg("檔案格式不對，請用 Claude 產生的匯入檔或備份檔")}e.target.value=""};
 $("#exportBtn").onclick=async()=>{const txt=JSON.stringify(D),n=new Date(),d=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="asset-backup-"+d+".json";document.body.appendChild(a);a.click();a.remove();msg("已下載備份檔")}
