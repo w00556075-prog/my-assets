@@ -160,7 +160,7 @@ const fmt=n=>Math.round(n).toLocaleString("en-US");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COL=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)"];
 const ymLabel=m=>+m.slice(5)+"月";
-const INV0=20400,invOf=m=>m.invest??INV0,incOf=m=>m.salary,spOf=m=>m.cats.reduce((a,c)=>a+c[1],0);
+const INV0=0,invOf=m=>m.invest??INV0,incOf=m=>m.salary,spOf=m=>m.cats.reduce((a,c)=>a+c[1],0);
 
 function donut(svg,parts,onPick){
   const tot=parts.reduce((a,p)=>a+Math.max(p.v,0),0),R=84,r=60,gap=0.012;let a=0;
@@ -186,7 +186,7 @@ function renderHome(){
   const prev=D.snapshots[D.snapshots.length-2];
   const m=D.months.filter(x=>x.cats.length).pop();
   $("#kpis").innerHTML="";if(m&&m.cats.length){const inc=incOf(m),sp=spOf(m),sur=inc-sp;
-    $("#kpis").innerHTML=[[ymLabel(m.m)+"盈餘",(sur>=0?"+":"")+fmt(sur),sur>=0?"pos":"neg"],["儲蓄率",(sur/inc*100).toFixed(1)+"%",""],[ymLabel(m.m)+"支出",fmt(sp),""],["定期定額 0050",fmt(invOf(m)),""]]
+    $("#kpis").innerHTML=[[ymLabel(m.m)+"盈餘",(sur>=0?"+":"")+fmt(sur),sur>=0?"pos":"neg"],["儲蓄率",(sur/inc*100).toFixed(1)+"%",""],[ymLabel(m.m)+"支出",fmt(sp),""],["定期定額",fmt(invOf(m)),""]]
       .map(k=>`<div class="kpi"><div class="t">${k[0]}</div><div class="v num ${k[2]}">${k[1]}</div></div>`).join("");}
   if(prev){const pt=prev.items.reduce((a,x)=>a+x.v,0),d=tot-pt;$("#adSub").textContent=`較上次 ${d>=0?"+":""}${fmt(d)}`}
   const R=$("#recon");
