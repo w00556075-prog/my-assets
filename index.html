@@ -42,13 +42,19 @@ h2{font-size:17px;margin:0 0 12px;font-weight:700}
 .donut path{cursor:pointer;transition:opacity .2s}
 .center{position:absolute;inset:0;display:grid;place-content:center;gap:2px;pointer-events:none}
 .center .lbl{font-size:13px;color:var(--mute)}
-.center .big{font-size:clamp(26px,7.5vw,36px);font-weight:700;line-height:1.05}
+.center .big{font-size:clamp(24px,7vw,30px);font-weight:700;line-height:1.05}
 .legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:14px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.dash{display:grid;gap:14px}.dash .card{margin:0}.dash .wide{grid-column:1/-1}
+@media(min-width:760px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpis .kpi{padding:20px 16px}}
+.hero.card{padding:16px 20px}.hero .donut{width:min(64vw,240px)}
+.stk{display:flex;flex-direction:column-reverse;gap:2px;justify-content:flex-start;height:100%;width:28px;margin:0 auto}
+.stk i{display:block;border-radius:4px;min-height:2px}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px}.rec .hr{grid-column:1/-1;border-top:1px solid var(--line);margin:4px 0}
 .kpi{background:var(--card);border-radius:16px;padding:14px 12px}
+.kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
 .kpi .v{font-size:clamp(18px,5vw,24px);font-weight:700}
 .kpi .t{font-size:12px;color:var(--mute)}
 .pos{color:light-dark(#008a17,#0aac23)}.neg{color:#ec4647}
@@ -56,28 +62,35 @@ h2{font-size:17px;margin:0 0 12px;font-weight:700}
 <main id="v-home" class="wrap view">
   <div class="top"><b>我的資產</b><span class="small" id="asof"></span></div>
   <div class="card" id="empty" hidden><h2>還沒有資料</h2><p class="small" style="margin:0">到「更新」頁選取 Claude 給你的匯入檔，或還原之前的備份。</p></div>
-  <div id="homeBody">
-  <section class="hero">
+  <div id="homeBody" class="dash">
+  <section class="hero card">
     <div class="donut" id="assetDonut"><svg viewBox="0 0 200 200" aria-label="資產組成"></svg>
       <div class="center"><span class="lbl" id="adLbl">目前總資產</span><span class="big num" id="adBig"></span><span class="small num" id="adSub"></span></div>
     </div>
     <div class="legend" id="assetLegend"></div>
   </section>
   <div class="kpis" id="kpis"></div>
-  <div class="card"><h2>對帳檢查</h2><div id="recon"></div></div>
+  <style>.flow{display:flex;height:22px;border-radius:8px;overflow:hidden;gap:2px;margin:6px 0 12px;background:var(--line)}.flow i{display:block;height:100%}
+  .fl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;font-size:14px}.fl .p{color:var(--mute);text-align:right;width:3em}</style>
+  <div class="card wide" id="flowCard"><h2 id="flowTitle"></h2><div class="flow" id="flowBar"></div><div class="fl" id="flowList"></div></div>
+  <div class="card wide"><h2>資產走勢</h2>
+    <div class="legend" style="justify-content:flex-start"><span><i class="dot" style="background:var(--s1)"></i>現金</span><span><i class="dot" style="background:var(--s2)"></i>投資</span><span class="small">每月最後一次記錄的現值</span></div>
+    <div class="months" id="trend"></div></div>
   <style>
   .acct{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:14px}
   .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
   .bar i{display:block;height:100%;border-radius:5px}
   </style>
-  <div class="card"><h2>各帳戶</h2><div id="accts"></div></div>
+  <div class="card" id="acctCard"><h2>各帳戶</h2><div id="accts"></div></div>
+  <div class="card" id="reconCard"><h2>對帳檢查</h2><div id="recon"></div></div>
+  <p class="small wide" id="reconNote" style="margin:0 4px">對帳檢查：下個月更新帳戶餘額後出現，比對「本月盈餘」和「總資產實際增減」。</p>
   </div>
 </main>
 
 <style>
 .cats{display:grid;gap:4px;margin-top:10px}
 .cat{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:14px;padding:6px 8px;border-radius:10px;cursor:pointer}
-.cat.on{background:var(--line)}
+.cat.on{background:var(--line)}.cat.sub{padding-block:2px}
 .cat .p{color:var(--mute);width:3.2em;text-align:right}
 .split{display:grid;gap:14px}
 @media(min-width:760px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -117,7 +130,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .btn{font:500 15px "Noto Sans TC",sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:12px}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-#msg{min-height:1.5em;color:var(--acc);font-size:14px}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);max-width:90vw}#msg:empty{display:none}
 </style>
 <main id="v-edit" class="wrap view" hidden>
   <div class="top"><b>每月更新</b></div>
@@ -125,9 +138,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
     <div class="grid2"><div><label for="fMonth">月份</label><input id="fMonth" type="month"></div>
     <div><label for="fSal">實領薪資</label><input id="fSal" type="number" inputmode="numeric"></div></div>
     <button class="btn">儲存收入</button></form>
-  <form class="card" id="balForm"><h2>帳戶餘額與投資市值</h2><p class="small" style="margin:0">已帶入上次數字，只改有變動的。</p>
+  <form class="card" id="balForm"><h2>帳戶餘額與投資市值</h2><p class="small" style="margin:0">已帶入上次數字，只改有變動的。同一天儲存多次，只保留最後一次。</p>
     <div class="grid2" id="balFields"></div>
-    <button class="btn">存成今天的快照</button></form>
+    <button class="btn">儲存今日現值</button></form>
   <div class="card"><h2>匯入帳單分析</h2>
     <p class="small" style="margin:0 0 4px">選取 Claude 給的每月匯入檔，或之前下載的備份檔（會整份還原）。</p>
     <input type="file" id="fImport" accept=".json,application/json">
@@ -158,6 +171,8 @@ const fmt=n=>Math.round(n).toLocaleString("en-US");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COL=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)"];
 const ymLabel=m=>+m.slice(5)+"月";
+const GN={"固定":"固定與預期支出","日常":"日常開銷","大額":"可選擇的大額支出"},GC={"固定":"var(--s3)","日常":"var(--s2)","大額":"var(--s7)"},GK=["固定","日常","大額"];
+const grp=c=>c[2]||(/管理費|手機|保費|訂閱/.test(c[0])?"固定":"日常"),gSum=(m,g)=>m.cats.filter(c=>grp(c)===g).reduce((a,c)=>a+c[1],0);
 const incOf=m=>m.salary,spOf=m=>m.cats.reduce((a,c)=>a+c[1],0);
 
 function donut(svg,parts,onPick){
@@ -181,23 +196,39 @@ function renderHome(){
     else{$("#adLbl").textContent=parts[i].n;$("#adBig").textContent=fmt(parts[i].v);$("#adSub").textContent=(parts[i].v/tot*100).toFixed(1)+"%"}};
   donut(svg,parts,show);show(null);
   $("#assetLegend").innerHTML=parts.map(p=>`<span><i class="dot" style="background:${p.c}"></i>${p.n} <b class="num">${fmt(p.v)}</b> <span class="small num">${(p.v/tot*100).toFixed(1)}%</span></span>`).join("");
-  const prev=D.snapshots[D.snapshots.length-2];
+  // 對帳只比「上個月最後一次快照」和「最新快照」，月內多次更新不影響
+  const curM=s.date.slice(0,7),prev=D.snapshots.filter(x=>x.date.slice(0,7)<curM).pop();
   const m=D.months.filter(x=>x.cats.length).pop();
-  $("#kpis").innerHTML="";if(m&&m.cats.length){const inc=incOf(m),sp=spOf(m),sur=inc-sp;
-    $("#kpis").innerHTML=[[ymLabel(m.m)+"盈餘",(sur>=0?"+":"")+fmt(sur),sur>=0?"pos":"neg"],["儲蓄率",(sur/inc*100).toFixed(1)+"%",""],[ymLabel(m.m)+"支出",fmt(sp),""]]
-      .map(k=>`<div class="kpi"><div class="t">${k[0]}</div><div class="v num ${k[2]}">${k[1]}</div></div>`).join("");}
-  if(prev){const pt=prev.items.reduce((a,x)=>a+x.v,0),d=tot-pt;$("#adSub").textContent=`較上次 ${d>=0?"+":""}${fmt(d)}`}
+  const lm=D.months[D.months.length-1],chg=prev?tot-prev.items.reduce((a,x)=>a+x.v,0):null;
+  const K=[["總資產較上月底",chg==null?"—":(chg>=0?"+":"")+fmt(chg),chg==null?"":chg>=0?"pos":"neg",chg==null?"下個月起顯示":""]];
+  if(lm){const has=lm.cats.length,L=ymLabel(lm.m),reg=lm.salary-gSum(lm,"固定")-gSum(lm,"日常"),big=has?gSum(lm,"大額"):0,act=reg-big,sg=v=>(v>=0?"+":"")+fmt(v);
+    K.push([L+"收入",fmt(lm.salary),"",""],
+      ["經常性盈餘",has?sg(reg):"待匯入",has?(reg>=0?"pos":"neg"):"mute",has?(reg>=0?"收入撐得起日常生活":"日常開銷超過收入"):"匯入帳單後計算"],
+      ["本月實際盈餘",has?sg(act):"—",has?(act>=0?"pos":"neg"):"",has?(big?`含大額支出 ${fmt(big)}`:"本月無大額支出"):""])}
+  $("#kpis").innerHTML=K.map(k=>`<div class="kpi"><div class="t">${k[0]}</div><div class="v num ${k[2]}" ${k[2]==="mute"?'style="color:var(--mute)"':""}>${k[1]}</div>${k[3]?`<div class="s">${k[3]}</div>`:""}</div>`).join("");
+  const fm=D.months.filter(x=>x.cats.length).pop();$("#flowCard").hidden=!fm;
+  if(fm){const parts=[...GK.map(g=>({n:GN[g],v:gSum(fm,g),c:GC[g]})),{n:"結餘",v:fm.salary-fm.cats.reduce((a,c)=>a+c[1],0),c:"var(--s1)"}],base=fm.salary;
+    $("#flowTitle").textContent=ymLabel(fm.m)+"收入的去向";
+    $("#flowBar").innerHTML=parts.filter(x=>x.v>0).map(x=>`<i style="width:${x.v/Math.max(base,1)*100}%;background:${x.c}" title="${x.n} ${fmt(x.v)}"></i>`).join("");
+    $("#flowList").innerHTML=parts.map(x=>`<i class="dot" style="background:${x.c}"></i><span>${x.n}</span><b class="num">${fmt(x.v)}</b><span class="p num">${base?(x.v/base*100).toFixed(0):0}%</span>`).join("")}
+  const me=Object.values(D.snapshots.reduce((o,x)=>(o[x.date.slice(0,7)]=x,o),{})).map(x=>({l:+x.date.slice(5,7)+"月",c:x.items.filter(i=>i.t==="現金").reduce((a,i)=>a+i.v,0),v:x.items.filter(i=>i.t==="投資").reduce((a,i)=>a+i.v,0)}));
+  const tm=Math.max(...me.map(x=>x.c+x.v));let [ty,tmo]=D.snapshots[D.snapshots.length-1].date.slice(0,7).split("-").map(Number);const tg=[];
+  for(let k=0;k<Math.max(0,6-me.length);k++){tmo++;if(tmo>12){tmo=1;ty++}tg.push(tmo+"月")}
+  $("#trend").innerHTML=me.map(x=>`<div class="mo" title="現金 ${fmt(x.c)}｜投資 ${fmt(x.v)}"><div class="stk"><i style="height:${x.c/tm*100}%;background:var(--s1)"></i><i style="height:${x.v/tm*100}%;background:var(--s2)"></i></div><span>${x.l}<br><b class="num" style="color:var(--ink)">${((x.c+x.v)/1e4).toFixed(1)}萬</b></span></div>`).join("")
+    +tg.map(g=>`<div class="mo ghost"><div class="pair"></div><span>${g}<br>&nbsp;</span></div>`).join("");
+  if(prev){const pt=prev.items.reduce((a,x)=>a+x.v,0),d=tot-pt;$("#adSub").textContent=`較上月底 ${d>=0?"+":""}${fmt(d)}`}
   const R=$("#recon");
-  if(!prev||!m){R.innerHTML=`<p class="small" style="margin:0">下次在「更新」頁存帳戶餘額後，這裡會比對「本月盈餘」和「總資產實際增減」，差額來自投資漲跌、基金配息，或帳單沒記到的支出（現金、轉帳等）。</p>`}
+  $("#reconCard").hidden=!prev||!m;$("#acctCard").classList.toggle("wide",!prev||!m);$("#reconNote").hidden=!!(prev&&m);
+  if(!prev||!m){R.innerHTML=""}
   else{const sum=sn=>sn.items.reduce((a,x)=>a+x.v,0),inv0=prev.items.filter(x=>x.t==="投資").reduce((a,x)=>a+x.v,0);
     const sur=incOf(m)-spOf(m),dt=tot-sum(prev),gap=dt-sur,sg=v=>(v>=0?"+":"")+fmt(v);
     R.innerHTML=`<div class="rec"><span>${ymLabel(m.m)}盈餘（薪資 − 帳單支出）</span><b class="num">${sg(sur)}</b>
       <span>總資產實際增減（${esc(prev.date)} → ${esc(s.date)}）</span><b class="num">${sg(dt)}</b><div class="hr"></div>
       <span>差額</span><b class="num ${gap>=0?"pos":"neg"}">${sg(gap)}</b>
       <span class="small">其中投資市值增減</span><span class="small num">${sg(inv-inv0)}</span></div>
-      <p class="small" style="margin:10px 0 0">差額為正，多半是投資上漲或配息；為負，代表有帳單沒記到的支出或投資下跌。兩次快照相隔約一個月時才準確。</p>`}
+      <p class="small" style="margin:10px 0 0">差額為正，多半是投資上漲或配息；為負，代表有帳單沒記到的支出或投資下跌。比較的是上個月最後一次和最新一次記錄的現值，月內多次更新不影響。</p>`}
   const mx=Math.max(...s.items.map(x=>x.v));
-  $("#accts").innerHTML=s.items.slice().sort((a,b)=>b.v-a.v).map(x=>`<div class="acct"><span>${esc(x.n)}</span><span class="bar"><i style="width:${Math.max(x.v/mx*100,1)}%;background:${x.t==="現金"?COL[0]:COL[1]}"></i></span><span class="num">${fmt(x.v)}</span></div>`).join("");
+  $("#accts").innerHTML=s.items.slice().sort((a,b)=>b.v-a.v).map(x=>`<div class="acct"><span>${esc(x.n)}${x.t==="投資"&&!x.n.endsWith("現值")?"現值":""}</span><span class="bar"><i style="width:${Math.max(x.v/mx*100,1)}%;background:${x.t==="現金"?COL[0]:COL[1]}"></i></span><span class="num">${fmt(x.v)}</span></div>`).join("");
 }
 
 function renderSpend(){
@@ -205,25 +236,27 @@ function renderSpend(){
   const ML=D.months.filter(x=>x.cats.length),sel=$("#monthSel");if(sel.options.length!==ML.length){sel.innerHTML=ML.map(m=>`<option value="${esc(m.m)}">${esc(m.m)}</option>`).join("");sel.value=ML[ML.length-1].m}
   const m=ML.find(x=>x.m===sel.value)||ML[ML.length-1],tot=m.cats.reduce((a,c)=>a+c[1],0);
   $("#spendTitle").textContent=ymLabel(m.m)+"消費組成";
-  const parts=m.cats.map((c,i)=>({n:c[0],v:c[1],c:COL[i%7]})),svg=$("#spendDonut svg");
-  const show=i=>{hl(svg,i);document.querySelectorAll(".cat").forEach((el,j)=>el.classList.toggle("on",j===i));
+  const parts=GK.map(g=>({g,n:GN[g],v:gSum(m,g),c:GC[g]})).filter(x=>x.v>0),svg=$("#spendDonut svg");
+  const show=i=>{hl(svg,i);document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("on",i!=null&&el.dataset.g===parts[i].g));
     if(i==null){$("#sdLbl").textContent="總支出";$("#sdBig").textContent=fmt(tot);$("#sdSub").textContent="NT$"}
     else{$("#sdLbl").textContent=parts[i].n;$("#sdBig").textContent=fmt(parts[i].v);$("#sdSub").textContent=(parts[i].v/tot*100).toFixed(1)+"%"}};
-  $("#cats").innerHTML=parts.map((p,i)=>`<div class="cat" data-i="${i}"><i class="dot" style="background:${p.c}"></i><span>${esc(p.n)}</span><span class="num">${fmt(p.v)}</span><span class="p num">${(p.v/tot*100).toFixed(0)}%</span></div>`).join("")+(m.other?`<p class="small" style="margin:6px 8px 0">${esc(m.other)}</p>`:"");
-  $("#cats").onclick=e=>{const c=e.target.closest(".cat");if(c)show(+c.dataset.i)};
+  $("#cats").innerHTML=GK.map(g=>{const cs=m.cats.filter(c=>grp(c)===g),t=gSum(m,g),pi=parts.findIndex(x=>x.g===g);
+    return `<div class="cat" data-g="${g}" data-i="${pi}" style="font-weight:700"><i class="dot" style="background:${GC[g]}"></i><span>${GN[g]}</span><span class="num">${fmt(t)}</span><span class="p num">${tot?(t/tot*100).toFixed(0):0}%</span></div>`
+      +(cs.length?cs.map(c=>`<div class="cat sub" data-g="${g}" data-i="${pi}"><i></i><span class="small">${esc(c[0])}</span><span class="num small">${fmt(c[1])}</span><span></span></div>`).join(""):`<div class="cat sub"><i></i><span class="small">本月沒有</span><span></span><span></span></div>`)}).join("")+(m.other?`<p class="small" style="margin:6px 8px 0">${esc(m.other)}</p>`:"");
+  $("#cats").onclick=e=>{const c=e.target.closest(".cat");if(c&&c.dataset.i>=0)show(+c.dataset.i)};
   donut(svg,parts,show);show(null);
-  const rows=D.months.filter(x=>x.cats.length).map(x=>({l:ymLabel(x.m),inc:incOf(x),exp:spOf(x)}));
+  const rows=D.months.map(x=>({l:ymLabel(x.m),inc:incOf(x),exp:x.cats.length?spOf(x):0,has:x.cats.length>0}));
   const mx=Math.max(...rows.map(r=>Math.max(r.inc,r.exp)));
-  let [y,mo]=ML[ML.length-1].m.split("-").map(Number);const ghosts=[];
+  let [y,mo]=D.months[D.months.length-1].m.split("-").map(Number);const ghosts=[];
   for(let k=0;k<Math.max(0,6-rows.length);k++){mo++;if(mo>12){mo=1;y++}ghosts.push(mo+"月")}
-  $("#months").innerHTML=rows.map(r=>`<div class="mo" title="收入 ${fmt(r.inc)}｜支出 ${fmt(r.exp)}"><div class="pair"><i style="height:${r.inc/mx*100}%;background:var(--s1)"></i><i style="height:${r.exp/mx*100}%;background:var(--s2)"></i></div><span>${r.l}<br><b class="num" style="color:var(--ink)">+${fmt(r.inc-r.exp)}</b></span></div>`).join("")
+  $("#months").innerHTML=rows.map(r=>`<div class="mo" title="收入 ${fmt(r.inc)}｜支出 ${fmt(r.exp)}"><div class="pair"><i style="height:${r.inc/mx*100}%;background:var(--s1)"></i><i style="height:${r.exp/mx*100}%;background:var(--s2)"></i></div><span>${r.l}<br><b class="num" style="color:var(--ink)">${r.has?(r.inc-r.exp>=0?"+":"")+fmt(r.inc-r.exp):"待帳單"}</b></span></div>`).join("")
     +ghosts.map(g=>`<div class="mo ghost"><div class="pair"></div><span>${g}<br>&nbsp;</span></div>`).join("");
   $("#advice").innerHTML=(m.advice||[]).map(a=>`<p>${esc(a)}</p>`).join("")||`<p class="small">匯入帳單分析後顯示。</p>`;
 }
 
 function renderEdit(){
   const s=D.snapshots[D.snapshots.length-1];$("#balForm").hidden=!s;
-  if(s)$("#balFields").innerHTML=s.items.map((x,i)=>`<div><label for="b${i}">${esc(x.n)}</label><input id="b${i}" type="number" inputmode="numeric" value="${x.v}"></div>`).join("");
+  if(s)$("#balFields").innerHTML=s.items.map((x,i)=>`<div><label for="b${i}">${esc(x.n)}${x.t==="投資"&&!x.n.endsWith("現值")?"現值":""}</label><input id="b${i}" type="number" inputmode="numeric" value="${x.v}"></div>`).join("");
   const n=new Date(),ym=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`;
   if(!$("#fMonth").value)$("#fMonth").value=ym;
   const m=D.months.find(x=>x.m===$("#fMonth").value),last=D.months[D.months.length-1];
@@ -236,7 +269,7 @@ $("#salForm").onsubmit=e=>{e.preventDefault();const mm=$("#fMonth").value,v=+$("
 $("#balForm").onsubmit=e=>{e.preventDefault();const s=D.snapshots[D.snapshots.length-1],n=new Date();if(!s)return;
   const date=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;
   const items=s.items.map((x,i)=>({...x,v:+$("#b"+i).value||0}));const ex=D.snapshots.find(x=>x.date===date);
-  if(ex)ex.items=items;else D.snapshots.push({date,items});save();msg("已存成 "+date+" 的快照");render()};
+  if(ex)ex.items=items;else D.snapshots.push({date,items});save();msg("已儲存 "+date+" 的現值");render()};
 const sortM=()=>D.months.sort((a,b)=>a.m<b.m?-1:1),sortS=()=>D.snapshots.sort((a,b)=>a.date<b.date?-1:1);
 function addSnap(sn){if(!sn||!sn.date||!Array.isArray(sn.items))return;const ex=D.snapshots.find(x=>x.date===sn.date);if(ex)ex.items=sn.items;else D.snapshots.push(sn);sortS()}
 $("#fImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());
